@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mini GTA Browser Game</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@3/dist/phaser.js"></script>
+<style>
+body{margin:0;background:#111}
+</style>
+</head>
+
+<body>
+
+<script>
+
+const config = {
+type: Phaser.AUTO,
+width: 1000,
+height: 600,
+physics:{default:'arcade'},
+scene:{preload,create,update}
+};
+
+const game = new Phaser.Game(config);
+
+let player;
+let cars;
+let police;
+let bullets;
+let cursors;
+let inCar=false;
+let activeCar=null;
+
+function preload(){}
+
+function create(){
+
+let graphics=this.add.graphics();
+
+graphics.fillStyle(0x2c7a2c);
+graphics.fillRect(0,0,2000,2000);
+
+graphics.fillStyle(0x333333);
+
+graphics.fillRect(0,250,2000,100);
+graphics.fillRect(450,0,100,2000);
+
+graphics.generateTexture("map",2000,2000);
+
+graphics.clear();
+
+graphics.fillStyle(0xff0000);
+graphics.fillRect(0,0,20,20);
+graphics.generateTexture("player",20,20);
+
+graphics.clear();
+
+graphics.fillStyle(0x0000ff);
+graphics.fillRect(0,0,40,20);
+graphics.generateTexture("car",40,20);
+
+graphics.clear();
+
+graphics.fillStyle(0xffffff);
+graphics.fillRect(0,0,20,20);
+graphics.generateTexture("police",20,20);
+
+this.add.image(1000,1000,"map");
+
+player=this.physics.add.sprite(400,300,"player");
+
+player.setCollideWorldBounds(true);
+
+cars=this.physics.add.group();
+
+cars.create(300,300,"car");
+cars.create(700,500,"car");
+cars.create(1200,400,"car");
+
+police=this.physics.add.group();
+
+police.create(1500,300,"police");
+police.create(1600,800,"police");
+
+bullets=this.physics.add.group();
+
+cursors=this.input.keyboard.createCursorKeys();
+
+this.input.keyboard.on("keydown-E",enterExitCar,this);
+
+this.input.on("pointerdown",shoot,this);
+
+this.cameras.main.startFollow(player);
+this.cameras.main.setBounds(0,0,2000,2000);
+
+}
+
+function update(){
+
+if(!inCar){
+
+player.setVelocity(0);
+
+if(cursors.left.isDown) player.setVelocityX(-200);
+if(cursors.right.isDown) player.setVelocityX(200);
+if(cursors.up.isDown) player.setVelocityY(-200);
+if(cursors.down.isDown) player.setVelocityY(200);
+
+}
+
+if(inCar && activeCar){
+
+activeCar.setVelocity(0);
+
+if(cursors.left.isDown) activeCar.setVelocityX(-300);
+if(cursors.right.isDown) activeCar.setVelocityX(300);
+if(cursors.up.isDown) activeCar.setVelocityY(-300);
+if(cursors.down.isDown) activeCar.setVelocityY(300);
+
+player.setPosition(activeCar.x,activeCar.y);
+
+}
+
+police.children.iterate(function(p){
+
+game.scene.scenes[0].physics.moveToObject(p,player,120);
+
+});
+
+}
+
+function shoot(pointer){
+
+let bullet=bullets.create(player.x,player.y,null);
+
+bullet.body.setSize(4,4);
+
+bullet.setVelocity(
+(pointer.worldX-player.x)*3,
+(pointer.worldY-player.y)*3
+);
+
+}
+
+function enterExitCar(){
+
+if(!inCar){
+
+let car=cars.getChildren().find(c=>
+Phaser.Math.Distance.Between(player.x,player.y,c.x,c.y)<50
+);
+
+if(car){
+inCar=true;
+activeCar=car;
+player.setVisible(false);
+}
+
+}else{
+
+inCar=false;
+player.setVisible(true);
+player.setPosition(activeCar.x+40,activeCar.y);
+activeCar=null;
+
+}
+
+}
+
+</script>
+
+</body>
+</html>
